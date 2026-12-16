@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مواعيد الامتحانات العملية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14301f;--mut:#5b6b60;--line:#dfe5e0;--card:#fff;--bg:#f2f5f2;--grn:#1b5e3a;--gold:#9a7b1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Cairo",system-ui,sans-serif}
+.top{background:var(--grn);color:#fff;padding:22px max(5vw,16px) 20px;text-align:center}
+.top h1{margin:0 0 4px;font-size:clamp(19px,4.4vw,25px);font-weight:700}
+.top p{margin:0;font-size:14px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 180px;min-height:52px;padding:10px 14px;font:600 18px "Cairo",sans-serif;
+ border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:center;letter-spacing:1px}
+input:focus{outline:none;border-color:var(--grn)}
+button{min-height:52px;padding:10px 26px;font:700 17px "Cairo",sans-serif;color:#fff;background:var(--grn);
+ border:0;border-radius:10px;cursor:pointer}
+button:active{opacity:.85}
+.hint{color:var(--mut);font-size:13.5px;margin:10px 0 0}
+.name{font-weight:700;font-size:19px;margin:0 0 2px}
+.sid{color:var(--mut);font-size:14px;margin:0 0 14px;letter-spacing:1px}
+.day{font-weight:700;color:var(--grn);margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.day:first-of-type{margin-top:4px}
+.ex{border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fcfdfc}
+.ex h3{margin:0 0 2px;font-size:16.5px;font-weight:700;line-height:1.45}
+.ex .code{color:var(--mut);font-size:13.5px;margin:0 0 9px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:#edf3ee;border-radius:999px;padding:5px 13px;font-size:14.5px;font-weight:600}
+.pill.lab{background:#fdf4de;color:#6b5410}
+.err{color:#9c2b2b;font-weight:600;margin:12px 0 0}
+.note{color:var(--mut);font-size:13px;text-align:center;margin-top:22px;line-height:1.8}
+</style></head><body>
+<div class="top">
+<h1>جامعة المنوفية الأهلية — كلية الصيدلة</h1>
+<p>برنامج الصيدلة الإكلينيكية · مواعيد الامتحانات العملية</p>
+</div>
+<main>
+<div class="card">
+<label for="q">اكتب رقمك الجامعي</label>
+<div class="row">
+<input id="q" inputmode="numeric" autocomplete="off" placeholder="36240002">
+<button id="go">عرض</button>
+</div>
+<p class="hint">هتظهر لك كل امتحاناتك العملية بالترتيب: اليوم والمعاد والمعمل.</p>
+<div id="err"></div>
+</div>
+<div id="out"></div>
+<p class="note">لو رقمك مش ظاهر أو في خطأ، راجع شئون الطلاب.</p>
+</main>
+<script>
+let DB=null;
+const $=s=>document.querySelector(s);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function look(){
+ const out=$('#out'), err=$('#err'); out.innerHTML=''; err.innerHTML='';
+ const id=$('#q').value.trim().replace(/\D/g,'');
+ if(!id){err.innerHTML='<p class="err">اكتب رقمك الجامعي الأول.</p>';return}
+ try{ if(!DB) DB=await (await fetch('data.json',{cache:'no-store'})).json(); }
+ catch(e){ err.innerHTML='<p class="err">تعذّر تحميل البيانات. حاول تاني.</p>'; return }
+ const rec=DB[await sha(id)];
+ if(!rec){err.innerHTML='<p class="err">الرقم ده مش موجود في كشوف الامتحانات العملية.</p>';return}
+ let h='<div class="card"><p class="name">'+esc(rec.n)+'</p><p class="sid">'+esc(id)+'</p>';
+ let last='';
+ for(const e of rec.e){
+   if(e.d!==last){ h+='<p class="day">'+esc(e.d)+'</p>'; last=e.d }
+   h+='<div class="ex"><h3>'+esc(e.c)+'</h3><p class="code">'+esc(e.k)+'</p>'+
+      '<div class="meta"><span class="pill">'+esc(e.t)+'</span>'+
+      '<span class="pill lab">'+esc(e.l)+'</span></div></div>';
+ }
+ h+='</div>'; out.innerHTML=h;
+ out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#go').addEventListener('click',look);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')look()});
+</script></body></html>
